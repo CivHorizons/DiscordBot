@@ -7,10 +7,12 @@ Connects our Discord server to [Horizons](https://github.com/CivHorizons/Horizon
 You need Java 25+, Docker, and a Discord server to test in.
 
 1. Create an application at <https://discord.com/developers/applications>, and invite its bot to your server with the
-   `bot` and `applications.commands` scopes. It needs no permissions or privileged intents.
-2. Run `docker compose up -d` in Horizons to start the development database.
-3. Copy `.env.example` to `.env` and fill in the bot's token and the id of your server.
-4. Start the bot:
+   `bot` and `applications.commands` scopes and the Manage Roles permission. Turn on the Server Members intent on the
+   application's Bot page, or the bot can't log in.
+2. Create a role for linked players in your server, below the bot's own role.
+3. Run `docker compose up -d` in Horizons to start the development database.
+4. Copy `.env.example` to `.env` and fill in the bot's token and the ids of your server and the role.
+5. Start the bot:
 
 ```bash
 set -a && . ./.env && set +a && ./gradlew run

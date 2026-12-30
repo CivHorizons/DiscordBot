@@ -16,6 +16,29 @@ class AccountRepository(private val dataSource: DataSource) {
     fun findPlayer(discordId: Long): Player? = dataSource.connection.use { it.findPlayer(discordId) }
 
     /**
+     * Whether [discordId] is linked to a player now, or null if it never was.
+     */
+    fun isLinked(discordId: Long): Boolean? = dataSource.connection.use { connection ->
+        connection.first(
+            "SELECT unlinked_at IS NULL AS linked FROM linked_account WHERE discord_id = ? ORDER BY linked DESC",
+            discordId,
+        ) { it.getBoolean("linked") }
+    }
+
+    /**
+     * Every Discord account that was ever linked, and whether it is now.
+     */
+    fun findLinked(): Map<Long, Boolean> = dataSource.connection.use { connection ->
+        connection.prepareStatement(
+            "SELECT discord_id, bool_or(unlinked_at IS NULL) AS linked FROM linked_account GROUP BY discord_id",
+        ).use { statement ->
+            statement.executeQuery().use { rows ->
+                buildMap { while (rows.next()) put(rows.getLong("discord_id"), rows.getBoolean("linked")) }
+            }
+        }
+    }
+
+    /**
      * Link the player [code] was given to. Only a code that ends up linking an account is used up.
      */
     fun link(discordId: Long, code: String): LinkResult = dataSource.connection.use { connection ->

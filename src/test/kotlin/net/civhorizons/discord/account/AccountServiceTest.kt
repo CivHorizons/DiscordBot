@@ -146,6 +146,27 @@ class AccountServiceTest {
     }
 
     @Test
+    fun `accounts are known to be linked, no longer linked or never linked`() {
+        val repository = AccountRepository(TestDatabase.dataSource)
+        give(lagi, "K7M4XP")
+        service.link(DISCORD, "K7M4XP")
+        removeLink(DISCORD)
+        give(rath, "AAAAAA")
+        service.link(OTHER_DISCORD, "AAAAAA")
+
+        assertEquals(mapOf(DISCORD to false, OTHER_DISCORD to true), repository.findLinked())
+        assertEquals(false, repository.isLinked(DISCORD))
+        assertEquals(true, repository.isLinked(OTHER_DISCORD))
+        assertNull(repository.isLinked(1))
+
+        // Linked again, with the removed link still on record
+        give(lagi, "BBBBBB")
+        service.link(DISCORD, "BBBBBB")
+        assertEquals(true, repository.isLinked(DISCORD))
+        assertEquals(mapOf(DISCORD to true, OTHER_DISCORD to true), repository.findLinked())
+    }
+
+    @Test
     fun `out of tries, even the right code doesn't link`() {
         val limited = AccountService(AccountRepository(TestDatabase.dataSource), TryLimiter(1, 10.minutes))
         give(lagi, "K7M4XP")

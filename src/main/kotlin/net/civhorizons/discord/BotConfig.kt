@@ -4,24 +4,26 @@ package net.civhorizons.discord
  * The bot's settings, read from environment variables.
  *
  * @param guildId the Discord server the bot's commands are registered in
+ * @param authRoleId the role linked players have there
  */
 class BotConfig(
     val token: String,
     val guildId: Long,
+    val authRoleId: Long,
     val database: DatabaseConfig,
 ) {
     companion object {
         const val ENV_TOKEN = "DISCORD_TOKEN"
         const val ENV_GUILD_ID = "DISCORD_GUILD_ID"
+        const val ENV_AUTH_ROLE_ID = "DISCORD_AUTH_ROLE_ID"
 
         /**
          * @throws IllegalArgumentException if a setting is missing or can't be used
          */
         fun fromEnvironment(env: Map<String, String> = System.getenv()): BotConfig = BotConfig(
             token = env.required(ENV_TOKEN),
-            guildId = requireNotNull(env.required(ENV_GUILD_ID).toLongOrNull()) {
-                "$ENV_GUILD_ID must be the id of a Discord server"
-            },
+            guildId = env.requiredId(ENV_GUILD_ID),
+            authRoleId = env.requiredId(ENV_AUTH_ROLE_ID),
             database = DatabaseConfig.fromEnvironment(env),
         )
     }
@@ -46,3 +48,6 @@ class DatabaseConfig(val url: String, val user: String, val password: String) {
 
 private fun Map<String, String>.required(name: String): String =
     requireNotNull(this[name]?.trim()?.ifEmpty { null }) { "$name is not set" }
+
+private fun Map<String, String>.requiredId(name: String): Long =
+    requireNotNull(required(name).toLongOrNull()) { "$name must be an id from Discord, which is a number" }
