@@ -23,6 +23,14 @@ Use `/ping` in your server to check that it works.
 Run `./gradlew test` for the unit tests, and `./gradlew integrationTest` for the ones that use a database. Those start
 their own throwaway Postgres with Testcontainers, so Docker must be running. `./gradlew check` runs both, and detekt.
 
+## Releasing
+
+GitHub Actions publishes the bot as a Docker image, `ghcr.io/civhorizons/discord-bot`, under the `botVersion` in
+`gradle.properties`:
+
+- Every push to `develop` publishes the snapshot, such as `0.1.0-SNAPSHOT`, over the one before it.
+- Pushing a tag such as `v0.1.0` publishes the release `0.1.0`.
+
 ## Database
 
 The bot shares a Postgres database with Horizons. It keeps its own data in the `discord` schema, and its migrations are in
