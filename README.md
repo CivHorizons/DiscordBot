@@ -24,7 +24,8 @@ their own throwaway Postgres with Testcontainers, so Docker must be running. `./
 ## Database
 
 The bot shares a Postgres database with Horizons. It keeps its own data in the `discord` schema, and its migrations are in
-`src/main/resources/db/migration`. It only reads the game's tables, which belong to Horizons.
+`src/main/resources/db/migration`. It only reads the game's tables, which belong to Horizons:
+`player` and `discord_link_code`.
 
 In production its login owns the `discord` schema and can't write to anything else. The development login can, so be
 careful there.

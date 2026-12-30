@@ -14,7 +14,9 @@ interface SlashCommand {
     val data: SlashCommandData
 
     /**
-     * Discord gives up on a command that isn't answered within 3 seconds. Defer the reply if it could take longer.
+     * Run the command, which may take a while.
+     *
+     * @return the reply, which only the player sees
      */
-    fun run(event: SlashCommandInteractionEvent)
+    fun run(event: SlashCommandInteractionEvent): String
 }

@@ -46,20 +46,15 @@ class CommandListener(private val guildId: Long, private val commands: List<Slas
     @Suppress("TooGenericExceptionCaught")
     override fun onSlashCommandInteraction(event: SlashCommandInteractionEvent) {
         val command = byName[event.name] ?: return
-        try {
+        // Discord only waits 3 seconds for an answer. The reply that follows is private too
+        event.deferReply(true).queue()
+        val reply = try {
             command.run(event)
         } catch (e: Exception) {
             LOGGER.error("/{} failed", event.name, e)
-            replyFailed(event)
+            FAILED
         }
-    }
-
-    private fun replyFailed(event: SlashCommandInteractionEvent) {
-        if (event.isAcknowledged) {
-            event.hook.sendMessage(FAILED).setEphemeral(true).queue()
-        } else {
-            event.reply(FAILED).setEphemeral(true).queue()
-        }
+        event.hook.sendMessage(reply).queue()
     }
 
     companion object {

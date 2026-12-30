@@ -11,7 +11,5 @@ class PingCommand : SlashCommand {
 
     override val data: SlashCommandData = Commands.slash("ping", "Check that the bot is running")
 
-    override fun run(event: SlashCommandInteractionEvent) {
-        event.reply("Pong!").setEphemeral(true).queue()
-    }
+    override fun run(event: SlashCommandInteractionEvent): String = "Pong!"
 }

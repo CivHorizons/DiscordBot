@@ -1,5 +1,9 @@
 package net.civhorizons.discord
 
+import net.civhorizons.discord.account.AccountService
+import net.civhorizons.discord.account.command.AccountCommand
+import net.civhorizons.discord.account.command.LinkCommand
+import net.civhorizons.discord.account.data.AccountRepository
 import net.civhorizons.discord.command.CommandListener
 import net.civhorizons.discord.command.PingCommand
 import net.civhorizons.discord.database.Postgres
@@ -35,13 +39,16 @@ private fun start(config: BotConfig) {
     val pool = Postgres.createPool(config.database)
     Postgres.migrate(pool)
 
+    val accounts = AccountService(AccountRepository(pool))
+    val commands = listOf(PingCommand(), LinkCommand(accounts), AccountCommand(accounts))
+
     // Commands may wait on the database, which would hold up JDA's own thread
     val commandThreads = Executors.newVirtualThreadPerTaskExecutor()
 
     // No gateway intents: slash commands don't need any
     val jda = JDABuilder.createLight(config.token, emptyList())
         .setEventPool(commandThreads, true)
-        .addEventListeners(CommandListener(config.guildId, listOf(PingCommand())))
+        .addEventListeners(CommandListener(config.guildId, commands))
         // JDA's own hook would cut off running commands. The one below lets them finish
         .setEnableShutdownHook(false)
         .build()
