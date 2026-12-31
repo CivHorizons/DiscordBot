@@ -4,18 +4,17 @@ package net.civhorizons.discord
  * The bot's settings, read from environment variables.
  *
  * @param guildId the Discord server the bot's commands are registered in
- * @param authRoleId the role linked players have there
+ * @param roles the roles it gives players there
  */
 class BotConfig(
     val token: String,
     val guildId: Long,
-    val authRoleId: Long,
+    val roles: RoleConfig,
     val database: DatabaseConfig,
 ) {
     companion object {
         const val ENV_TOKEN = "DISCORD_TOKEN"
         const val ENV_GUILD_ID = "DISCORD_GUILD_ID"
-        const val ENV_AUTH_ROLE_ID = "DISCORD_AUTH_ROLE_ID"
 
         /**
          * @throws IllegalArgumentException if a setting is missing or can't be used
@@ -23,8 +22,35 @@ class BotConfig(
         fun fromEnvironment(env: Map<String, String> = System.getenv()): BotConfig = BotConfig(
             token = env.required(ENV_TOKEN),
             guildId = env.requiredId(ENV_GUILD_ID),
-            authRoleId = env.requiredId(ENV_AUTH_ROLE_ID),
+            roles = RoleConfig.fromEnvironment(env),
             database = DatabaseConfig.fromEnvironment(env),
+        )
+    }
+}
+
+/**
+ * The ids of the roles the bot gives players.
+ *
+ * @param linked for players who linked their account
+ * @param gameBanned for players banned from the game
+ * @param discordBanned for players banned from Discord
+ */
+class RoleConfig(val linked: Long, val gameBanned: Long, val discordBanned: Long) {
+    init {
+        require(setOf(linked, gameBanned, discordBanned).size == ROLES) { "Two of the roles have the same id" }
+    }
+
+    companion object {
+        const val ENV_LINKED = "DISCORD_AUTH_ROLE_ID"
+        const val ENV_GAME_BANNED = "DISCORD_GAME_BANNED_ROLE_ID"
+        const val ENV_DISCORD_BANNED = "DISCORD_BANNED_ROLE_ID"
+
+        private const val ROLES = 3
+
+        fun fromEnvironment(env: Map<String, String>): RoleConfig = RoleConfig(
+            linked = env.requiredId(ENV_LINKED),
+            gameBanned = env.requiredId(ENV_GAME_BANNED),
+            discordBanned = env.requiredId(ENV_DISCORD_BANNED),
         )
     }
 }

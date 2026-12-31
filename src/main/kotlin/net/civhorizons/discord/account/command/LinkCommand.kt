@@ -1,9 +1,9 @@
 package net.civhorizons.discord.account.command
 
 import net.civhorizons.discord.account.AccountService
-import net.civhorizons.discord.account.AuthRole
 import net.civhorizons.discord.account.model.LinkResult
 import net.civhorizons.discord.command.SlashCommand
+import net.civhorizons.discord.member.MemberRoles
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent
 import net.dv8tion.jda.api.interactions.commands.OptionType
 import net.dv8tion.jda.api.interactions.commands.build.Commands
@@ -13,7 +13,7 @@ import net.dv8tion.jda.api.interactions.commands.build.SlashCommandData
 /**
  * `/link <code>` links the Discord account to the player the code was given to in game.
  */
-class LinkCommand(private val service: AccountService, private val authRole: AuthRole) : SlashCommand {
+class LinkCommand(private val service: AccountService, private val memberRoles: MemberRoles) : SlashCommand {
 
     override val data: SlashCommandData = Commands.slash("link", "Link your Hytale account")
         .addOptions(
@@ -23,7 +23,7 @@ class LinkCommand(private val service: AccountService, private val authRole: Aut
     override fun run(event: SlashCommandInteractionEvent): String {
         val code = checkNotNull(event.getOption(CODE)).asString
         val result = service.link(event.user.idLong, code)
-        if (result is LinkResult.Linked) event.member?.let(authRole::update)
+        if (result is LinkResult.Linked) event.member?.let(memberRoles::update)
         return AccountText.link(result)
     }
 

@@ -1,13 +1,14 @@
 package net.civhorizons.discord
 
 import net.civhorizons.discord.account.AccountService
-import net.civhorizons.discord.account.AuthRole
 import net.civhorizons.discord.account.command.AccountCommand
 import net.civhorizons.discord.account.command.LinkCommand
 import net.civhorizons.discord.account.data.AccountRepository
+import net.civhorizons.discord.ban.data.BanRepository
 import net.civhorizons.discord.command.CommandListener
 import net.civhorizons.discord.command.PingCommand
 import net.civhorizons.discord.database.Postgres
+import net.civhorizons.discord.member.MemberRoles
 import net.dv8tion.jda.api.JDA
 import net.dv8tion.jda.api.JDABuilder
 import net.dv8tion.jda.api.requests.GatewayIntent
@@ -23,8 +24,8 @@ import kotlin.system.exitProcess
 
 private val LOGGER = LoggerFactory.getLogger("DiscordBot")
 
-// How often the auth role is checked for every member
-private const val AUTH_ROLE_MINUTES = 5L
+// How often every member's roles are checked, and so how long a ban can take to reach Discord
+private const val ROLES_MINUTES = 1L
 
 private const val COMMANDS_TIMEOUT_SECONDS = 5L
 private val REPLIES_TIMEOUT = Duration.ofSeconds(2)
@@ -48,25 +49,25 @@ private fun start(config: BotConfig) {
 
     val accountRepository = AccountRepository(pool)
     val accounts = AccountService(accountRepository)
-    val authRole = AuthRole(config.guildId, config.authRoleId, accountRepository)
-    val commands = listOf(PingCommand(), LinkCommand(accounts, authRole), AccountCommand(accounts))
+    val memberRoles = MemberRoles(config.guildId, config.roles, accountRepository, BanRepository(pool))
+    val commands = listOf(PingCommand(), LinkCommand(accounts, memberRoles), AccountCommand(accounts))
 
     // Commands may wait on the database, which would hold up JDA's own thread
     val commandThreads = Executors.newVirtualThreadPerTaskExecutor()
 
-    // The auth role needs to know every member of our server, and when one joins
+    // The roles need to know every member of our server, and when one joins
     val jda = JDABuilder.createLight(config.token, GatewayIntent.GUILD_MEMBERS)
         .setMemberCachePolicy(MemberCachePolicy.ALL)
         .setChunkingFilter(ChunkingFilter.include(config.guildId))
         .setEventPool(commandThreads, true)
-        .addEventListeners(CommandListener(config.guildId, commands), authRole)
+        .addEventListeners(CommandListener(config.guildId, commands), memberRoles)
         // JDA's own hook would cut off running commands. The one below lets them finish
         .setEnableShutdownHook(false)
         .build()
 
     val timer = Executors.newSingleThreadScheduledExecutor()
     timer.scheduleWithFixedDelay(
-        { authRole.updateAll(jda) }, AUTH_ROLE_MINUTES, AUTH_ROLE_MINUTES, TimeUnit.MINUTES,
+        { memberRoles.updateAll(jda) }, ROLES_MINUTES, ROLES_MINUTES, TimeUnit.MINUTES,
     )
 
     val stopping = AtomicBoolean()
