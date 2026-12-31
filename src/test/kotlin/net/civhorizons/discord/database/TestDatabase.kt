@@ -18,8 +18,8 @@ object TestDatabase {
                 it.run("CREATE SCHEMA discord AUTHORIZATION discord_bot")
                 it.run("GRANT SELECT ON player, discord_link_code, offense TO discord_bot")
                 it.run(
-                    "GRANT SELECT (id, player_id, scope, offense, reason, expires_at, lifted_at) ON player_ban " +
-                        "TO discord_bot",
+                    "GRANT SELECT (id, player_id, username, scope, offense, reason, created_at, expires_at, " +
+                        "lifted_at, lift_reason) ON player_ban TO discord_bot",
                 )
             }
         }
@@ -41,7 +41,7 @@ object TestDatabase {
      * Empty every table, for a fresh start in each test.
      */
     fun reset() {
-        dataSource.connection.use { it.run("TRUNCATE linked_account, ban_notice") }
+        dataSource.connection.use { it.run("TRUNCATE linked_account, ban_notice, ban_log_entry") }
         asGame("TRUNCATE player, discord_link_code, offense, player_ban")
     }
 
@@ -60,14 +60,18 @@ object TestDatabase {
         );
         CREATE TABLE offense (id text PRIMARY KEY, name text NOT NULL);
         CREATE TABLE player_ban (
-            id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-            player_id  uuid NOT NULL,
-            scope      text NOT NULL CHECK (scope IN ('GAME', 'DISCORD', 'GAME_AND_DISCORD')),
-            offense    text,
-            reason     text NOT NULL,
-            notes      text,
-            expires_at timestamptz,
-            lifted_at  timestamptz
+            id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            player_id   uuid        NOT NULL,
+            username    text,
+            scope       text        NOT NULL CHECK (scope IN ('GAME', 'DISCORD', 'GAME_AND_DISCORD')),
+            offense     text,
+            reason      text        NOT NULL,
+            notes       text,
+            issued_by   uuid,
+            created_at  timestamptz NOT NULL DEFAULT now(),
+            expires_at  timestamptz,
+            lifted_at   timestamptz,
+            lift_reason text
         );
     """
 }

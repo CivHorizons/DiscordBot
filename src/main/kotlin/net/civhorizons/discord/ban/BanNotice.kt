@@ -5,7 +5,6 @@ import net.civhorizons.discord.ban.model.Ban
 import net.dv8tion.jda.api.entities.Member
 import net.dv8tion.jda.api.exceptions.ErrorHandler
 import net.dv8tion.jda.api.requests.ErrorResponse
-import net.dv8tion.jda.api.utils.MarkdownSanitizer
 import net.dv8tion.jda.api.utils.TimeFormat
 import org.slf4j.LoggerFactory
 
@@ -38,21 +37,15 @@ class BanNotice(private val bans: BanRepository) {
         // The default of the game's own setting for its ban screen
         private const val APPEAL_URL = "https://civhorizons.net/appeal"
 
-        // Discord refuses messages over 2000 characters, and escaping can double the length
-        private const val MAX_REASON = 800
-
         fun text(ban: Ban): String {
             val length = ban.expiresAt?.let {
                 "until ${TimeFormat.DATE_TIME_SHORT.atInstant(it)} (${TimeFormat.RELATIVE.atInstant(it)})"
             } ?: "permanently"
-            val reason = if (ban.reason.length <= MAX_REASON) ban.reason else ban.reason.take(MAX_REASON) + "\u2026"
             return """
                 |You are banned from the CivHorizons Discord $length. You can only see the appeals channel there.
-                |${ban.offense?.let { "**${escape(it)}**" } ?: "Reason"}: ${escape(reason)}
+                |${ban.offense?.let { "**${staffText(it)}**" } ?: "Reason"}: ${staffText(ban.reason)}
                 |If you think this is wrong, appeal at $APPEAL_URL
             """.trimMargin()
         }
-
-        private fun escape(text: String) = MarkdownSanitizer.escape(text)
     }
 }

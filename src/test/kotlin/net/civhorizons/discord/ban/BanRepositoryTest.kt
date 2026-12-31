@@ -130,9 +130,10 @@ class BanRepositoryTest {
     }
 
     @Test
-    fun `the bot can't read staff's notes`() {
+    fun `the bot can't read staff's notes or who gave a ban`() {
         TestDatabase.dataSource.connection.use {
             assertThrows<SQLException> { it.run("SELECT notes FROM public.player_ban") }
+            assertThrows<SQLException> { it.run("SELECT issued_by FROM public.player_ban") }
         }
     }
 

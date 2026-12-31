@@ -11,9 +11,10 @@ You need Java 25+, Docker, and a Discord server to test in.
    application's Bot page, or the bot can't log in.
 2. Create three roles in your server, below the bot's own role: one for linked players, one for players banned from the
    game and one for players banned from Discord. See [Bans](#bans) for how to set up the last one.
-3. Run `docker compose up -d` in Horizons to start the development database.
-4. Copy `.env.example` to `.env` and fill in the bot's token and the ids of your server and the roles.
-5. Start the bot:
+3. Create a channel for the public ban log. See [Ban log](#ban-log) for its permissions.
+4. Run `docker compose up -d` in Horizons to start the development database.
+5. Copy `.env.example` to `.env` and fill in the bot's token and the ids of your server, the roles and the channel.
+6. Start the bot:
 
 ```bash
 set -a && . ./.env && set +a && ./gradlew run
@@ -38,6 +39,16 @@ for each type of ban, and a player banned from both the game and Discord has bot
 A ban follows every Discord account the player ever linked, but only the one linked now is sent the message. Players who
 never linked one are left alone until they do. For everyone else the bans on record decide, so the bot takes back a
 banned role given by hand.
+
+### Ban log
+
+The bot posts every ban in a public channel, also ones that only cover the game, and edits the message if the ban is
+lifted or replaced by a harsher one. It shows the player's name, the offense, the length, what the ban covers and why it
+was lifted. The reason the player was told, staff's notes and who gave the ban are never shown.
+
+Allow the bot View Channel and Send Messages in the channel, and deny everyone else Send Messages. Bans given before the
+bot first ran with a ban log are left out. A message that staff delete isn't posted again. If you switch to another
+channel, the messages in the old one are no longer updated.
 
 ## Releasing
 

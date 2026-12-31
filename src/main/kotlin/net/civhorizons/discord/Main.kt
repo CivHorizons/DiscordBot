@@ -4,6 +4,8 @@ import net.civhorizons.discord.account.AccountService
 import net.civhorizons.discord.account.command.AccountCommand
 import net.civhorizons.discord.account.command.LinkCommand
 import net.civhorizons.discord.account.data.AccountRepository
+import net.civhorizons.discord.ban.BanLog
+import net.civhorizons.discord.ban.data.BanLogRepository
 import net.civhorizons.discord.ban.data.BanRepository
 import net.civhorizons.discord.command.CommandListener
 import net.civhorizons.discord.command.PingCommand
@@ -24,10 +26,11 @@ import kotlin.system.exitProcess
 
 private val LOGGER = LoggerFactory.getLogger("DiscordBot")
 
-// How often every member's roles are checked, and so how long a ban can take to reach Discord
-private const val ROLES_MINUTES = 1L
+// How often the bans on record are checked, and so how long one can take to reach Discord
+private const val BANS_MINUTES = 1L
 
 private const val COMMANDS_TIMEOUT_SECONDS = 5L
+private const val TIMER_TIMEOUT_SECONDS = 1L
 private val REPLIES_TIMEOUT = Duration.ofSeconds(2)
 
 /**
@@ -50,6 +53,7 @@ private fun start(config: BotConfig) {
     val accountRepository = AccountRepository(pool)
     val accounts = AccountService(accountRepository)
     val memberRoles = MemberRoles(config.guildId, config.roles, accountRepository, BanRepository(pool))
+    val banLog = BanLog(config.guildId, config.banLogChannelId, BanLogRepository(pool))
     val commands = listOf(PingCommand(), LinkCommand(accounts, memberRoles), AccountCommand(accounts))
 
     // Commands may wait on the database, which would hold up JDA's own thread
@@ -66,15 +70,16 @@ private fun start(config: BotConfig) {
         .build()
 
     val timer = Executors.newSingleThreadScheduledExecutor()
-    timer.scheduleWithFixedDelay(
-        { memberRoles.updateAll(jda) }, ROLES_MINUTES, ROLES_MINUTES, TimeUnit.MINUTES,
-    )
+    timer.scheduleWithFixedDelay({
+        memberRoles.updateAll(jda)
+        banLog.update(jda)
+    }, BANS_MINUTES, BANS_MINUTES, TimeUnit.MINUTES)
 
     val stopping = AtomicBoolean()
     Runtime.getRuntime().addShutdownHook(Thread {
         stopping.set(true)
-        timer.shutdownNow()
-        stop(jda, commandThreads)
+        banLog.stop()
+        stop(jda, commandThreads, timer)
         pool.close()
     })
 
@@ -84,13 +89,19 @@ private fun start(config: BotConfig) {
 }
 
 /**
- * Let running commands finish and send their replies, but not for long: Docker kills the bot after 10 seconds.
+ * Let running commands finish and send their replies, but not for long: Docker kills the bot after 10 seconds. The
+ * [timer]'s work may finish too, as a message in the ban log that isn't recorded would be posted again.
  */
-private fun stop(jda: JDA, commandThreads: ExecutorService) {
+private fun stop(jda: JDA, commandThreads: ExecutorService, timer: ExecutorService) {
+    timer.shutdown()
     commandThreads.shutdown()
     if (!commandThreads.awaitTermination(COMMANDS_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
         LOGGER.warn("Stopped before every command finished")
     }
     jda.shutdown()
     if (!jda.awaitShutdown(REPLIES_TIMEOUT)) jda.shutdownNow()
+    // Its last message may only just have been sent
+    if (!timer.awaitTermination(TIMER_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+        LOGGER.warn("Stopped before the bans were up to date")
+    }
 }

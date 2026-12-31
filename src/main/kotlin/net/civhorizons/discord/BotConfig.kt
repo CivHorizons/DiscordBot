@@ -5,16 +5,19 @@ package net.civhorizons.discord
  *
  * @param guildId the Discord server the bot's commands are registered in
  * @param roles the roles it gives players there
+ * @param banLogChannelId the channel there for the public ban log
  */
 class BotConfig(
     val token: String,
     val guildId: Long,
     val roles: RoleConfig,
+    val banLogChannelId: Long,
     val database: DatabaseConfig,
 ) {
     companion object {
         const val ENV_TOKEN = "DISCORD_TOKEN"
         const val ENV_GUILD_ID = "DISCORD_GUILD_ID"
+        const val ENV_BAN_LOG_CHANNEL_ID = "DISCORD_BAN_LOG_CHANNEL_ID"
 
         /**
          * @throws IllegalArgumentException if a setting is missing or can't be used
@@ -23,6 +26,7 @@ class BotConfig(
             token = env.required(ENV_TOKEN),
             guildId = env.requiredId(ENV_GUILD_ID),
             roles = RoleConfig.fromEnvironment(env),
+            banLogChannelId = env.requiredId(ENV_BAN_LOG_CHANNEL_ID),
             database = DatabaseConfig.fromEnvironment(env),
         )
     }

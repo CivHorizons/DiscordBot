@@ -12,6 +12,7 @@ class BotConfigTest {
         "DISCORD_AUTH_ROLE_ID" to "987654321098765432",
         "DISCORD_GAME_BANNED_ROLE_ID" to "987654321098765433",
         "DISCORD_BANNED_ROLE_ID" to "987654321098765434",
+        "DISCORD_BAN_LOG_CHANNEL_ID" to "123456789012345679",
         "DB_URL" to "jdbc:postgresql://localhost:5432/horizons",
         "DB_USER" to "discord_bot",
         "DB_PASSWORD" to "password",
@@ -26,6 +27,7 @@ class BotConfigTest {
         assertEquals(987654321098765432, config.roles.linked)
         assertEquals(987654321098765433, config.roles.gameBanned)
         assertEquals(987654321098765434, config.roles.discordBanned)
+        assertEquals(123456789012345679, config.banLogChannelId)
         assertEquals("jdbc:postgresql://localhost:5432/horizons", config.database.url)
         assertEquals("discord_bot", config.database.user)
         assertEquals("password", config.database.password)
